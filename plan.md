@@ -68,6 +68,16 @@ Pure in-memory dictionaries:
 
 ---
 
+### 2.6 `app.py` (Chainlit Web UI)
+- Calls `load_dotenv()`, `get_active_model()`, and `ensure_api_key()` at startup (or chat start) so missing `GEMINI_API_KEY` fails clearly.
+- `@cl.set_starters`: Returns 4 `cl.Starter` buttons (Course Schedule, AI Glossary, Quiz, and `plan: LangChain basics, 4 topics, 1 hour per topic`).
+- `@cl.on_chat_start`: Initializes `student_agent` and `planner_agent` (or reuses shared factories) and stores `thread_id = cl.user_session.get("id")` in `cl.user_session`.
+- `format_study_plan(plan: StudyPlan) -> str`: Formats `topics`, `hours_per_topic`, `total_hours`, and `tip` as clean Markdown.
+- `@cl.on_message`:
+  - Ignores blank/whitespace-only messages.
+  - If message starts with `plan:` (case-insensitive): extracts topic; if empty, asks for a topic; otherwise calls `planner_agent.invoke(...)` via `cl.make_async` and sends `format_study_plan(plan)`.
+  - Otherwise calls `student_agent.stream(..., config={"configurable": {"thread_id": thread_id}}, stream_mode="updates")` via `cl.make_async` and sends only the final Teacher response (no `@cl.step` tool blocks).
+
 ## 3. Edge-Case Handling Strategy
 
 | Edge Case | Module | Handling |

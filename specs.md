@@ -14,14 +14,17 @@ Build a conversational AI tutor (**Student Helper Agent**) on LangChain v1.7+ (`
 - **FR-08 Real-Time Streaming:** `ask_stream()` streams node updates (`stream_mode="updates"`), printing tool calls and model responses as they arrive.
 - **FR-09 Provider Agnosticism:** Model is configurable via `AGENT_MODEL` environment variable (`"provider:model"` format) without changing agent logic.
 - **FR-10 Interactive CLI Chat Loop:** Running `uv run python main.py --chat` (with optional `--thread-id`) starts an interactive terminal loop supporting multi-turn conversation, `plan: <request>` for `StudyPlan` generation, and clean exit on `exit`, `quit`, `Ctrl+C`, or `EOF`.
+- **FR-11 Chainlit Web UI:** Provide a browser-based chat interface using `chainlit` (`uv run chainlit run app.py`) wired to `student_agent` and `planner_agent` with per-session `thread_id` memory and streamed responses.
 
 ## Tech Stack
 - **Language:** Python >= 3.12 (`.venv` managed via `uv`)
-- **Frameworks:** `langchain[google-genai]>=1.7.0`, `langgraph>=1.0.0`, `pydantic>=2.0`, `python-dotenv`
+- **Frameworks:** `langchain[google-genai]>=1.7.0`, `langgraph>=1.0.0`, `pydantic>=2.0`, `python-dotenv`, `chainlit`
 - **Default Model:** `google_genai:gemini-2.5-flash` (configured via `GEMINI_API_KEY` in `.env`, overridable via `AGENT_MODEL`)
 
 ## Commands
 - **Run Demo / App:** `uv run python main.py`
+- **Run Interactive CLI:** `uv run python main.py --chat`
+- **Run Chainlit Web UI:** `uv run chainlit run app.py`
 - **Run Unit & Integration Tests:** `uv run pytest -v`
 - **Type Check (if enabled):** `uv run mypy .`
 
@@ -33,7 +36,8 @@ Build a conversational AI tutor (**Student Helper Agent**) on LangChain v1.7+ (`
 ├── tasks.md             # Microtask checklist (- [ ] / - [x])
 ├── pyproject.toml       # Dependencies and project metadata
 ├── .env                 # Local API keys (GEMINI_API_KEY, optional AGENT_MODEL)
-├── main.py              # Entry point: ask_stream() + verification/demo runner
+├── main.py              # CLI entry point: ask_stream(), --chat loop, & demo runner
+├── app.py               # Chainlit web UI entry point (`uv run chainlit run app.py`)
 ├── data/
 │   └── store.py         # Domain data stores (SCHEDULE, GLOSSARY, QUIZ_BANK)
 ├── schemas/
@@ -68,6 +72,7 @@ def course_schedule(course: str) -> str:
 6. **`StudyPlan` Validation:** `hours_per_topic <= 0` or `total_hours <= 0` or empty `topics` must fail Pydantic validation (`gt=0`).
 7. **Environment / Model Config:** Missing `GEMINI_API_KEY` or invalid `AGENT_MODEL` should fail clearly at startup rather than mid-conversation.
 8. **Interactive Chat Loop:** Blank/whitespace-only lines are ignored without calling the model; `exit`, `quit`, `EOFError`, and `KeyboardInterrupt` exit cleanly.
+9. **Chainlit UI:** Blank/whitespace-only messages are ignored; `plan:` with no topic prompts the user for a topic; each Chainlit session uses its own isolated `thread_id`; missing `GEMINI_API_KEY` fails clearly at startup.
 
 ## Testing Strategy
 - **Framework:** `pytest` (added as dev dependency if approved).
@@ -89,9 +94,14 @@ def course_schedule(course: str) -> str:
 7. **TC-07:** `planner_agent.invoke(...)` returns a valid `StudyPlan` instance in `result["structured_response"]`.
 
 ## Out of Scope (Deferred to V2)
-- **Persistent Database Checkpointer (SQLite/Postgres):** Deferred to keep V1 zero-setup with `InMemorySaver`.
-- **Interactive Web/UI or FastAPI Server:** Deferred; V1 targets CLI/script execution.
-- **Dynamic DB-backed Schedule/Quiz CRUD:** Deferred; V1 uses in-memory dictionaries.
+- **Persistent Database Checkpointer (SQLite/Postgres):** Deferred to V2; Chainlit & CLI use `InMemorySaver`.
+- **Dynamic DB-backed Schedule/Quiz CRUD:** Deferred; uses in-memory dictionaries.
+
+## Chainlit UI Decisions (Resolved)
+1. **Session `thread_id`:** Unique `thread_id` per Chainlit chat session (`cl.user_session.get("id")`).
+2. **`StudyPlan` Trigger:** `'plan: <topic>'` prefix + Chainlit Starter buttons (`@cl.set_starters`).
+3. **Tool Call Visibility:** Stream/display only the final Teacher response (no collapsible `@cl.step` tool blocks).
+4. **CLI Compatibility:** Keep both `main.py` (`--chat` + demo) and `app.py` (Chainlit UI).
 
 ## V1 Decisions (Resolved)
 1. **Model Default:** `ACTIVE_MODEL` and `SummarizationMiddleware` default to `google_genai:gemini-2.5-flash` (using `GEMINI_API_KEY` from `.env`), overridable via `AGENT_MODEL`.

@@ -68,3 +68,24 @@ Reference: [specs.md](file:///home/hunain/lang/specs.md) | [plan.md](file:///hom
   - Acceptance: `run_chat_loop()` handles blank lines, `exit`/`quit`/`EOFError`/`KeyboardInterrupt`, normal turns via `ask_stream()`, and `plan:` via `planner_agent`; `uv run pytest -v` passes.
   - Verify: `uv run pytest -v`
   - Files: `tests/test_agents.py`, `main.py`, `tasks.md`
+
+## Phase 5: Chainlit Web UI
+- [x] **T-12: Add `chainlit` dependency**
+  - Acceptance: `chainlit` is added via `uv add chainlit` and `uv run chainlit --version` succeeds.
+  - Verify: `uv run chainlit --version`
+  - Files: `pyproject.toml`, `uv.lock`
+
+- [x] **T-13: Write tests for Chainlit UI handlers and edge cases**
+  - Acceptance: `tests/test_chainlit_app.py` tests `format_study_plan()`, blank message handling, `plan:` routing (valid + empty), and `student_agent` `thread_id` routing.
+  - Verify: `uv run pytest tests/test_chainlit_app.py -v`
+  - Files: `tests/test_chainlit_app.py`
+
+- [x] **T-14: Implement `app.py` Chainlit UI**
+  - Acceptance: `app.py` implements `@cl.set_starters`, `@cl.on_chat_start`, and `@cl.on_message` with isolated per-session `thread_id`, `plan:` routing, and final-response-only output.
+  - Verify: `uv run pytest tests/test_chainlit_app.py -v`
+  - Files: `app.py`
+
+- [x] **T-15: Run full test suite & verify Chainlit UI**
+  - Acceptance: All tests in `tests/` pass and `uv run chainlit run app.py --headless` starts cleanly without import/runtime errors.
+  - Verify: `uv run pytest -v`
+  - Files: `tasks.md`
