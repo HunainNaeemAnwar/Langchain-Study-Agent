@@ -13,6 +13,7 @@ Build a conversational AI tutor (**Student Helper Agent**) on LangChain v1.7+ (`
 - **FR-07 Structured Study Plan Output:** `planner_agent` uses `response_format=StudyPlan` to return a validated Pydantic `StudyPlan` object in `result["structured_response"]`.
 - **FR-08 Real-Time Streaming:** `ask_stream()` streams node updates (`stream_mode="updates"`), printing tool calls and model responses as they arrive.
 - **FR-09 Provider Agnosticism:** Model is configurable via `AGENT_MODEL` environment variable (`"provider:model"` format) without changing agent logic.
+- **FR-10 Interactive CLI Chat Loop:** Running `uv run python main.py --chat` (with optional `--thread-id`) starts an interactive terminal loop supporting multi-turn conversation, `plan: <request>` for `StudyPlan` generation, and clean exit on `exit`, `quit`, `Ctrl+C`, or `EOF`.
 
 ## Tech Stack
 - **Language:** Python >= 3.12 (`.venv` managed via `uv`)
@@ -66,6 +67,7 @@ def course_schedule(course: str) -> str:
 5. **Memory & Middleware:** Isolated `thread_id`s must not leak state between students; 20+ messages must trigger `SummarizationMiddleware` while keeping the last 6 messages intact.
 6. **`StudyPlan` Validation:** `hours_per_topic <= 0` or `total_hours <= 0` or empty `topics` must fail Pydantic validation (`gt=0`).
 7. **Environment / Model Config:** Missing `GEMINI_API_KEY` or invalid `AGENT_MODEL` should fail clearly at startup rather than mid-conversation.
+8. **Interactive Chat Loop:** Blank/whitespace-only lines are ignored without calling the model; `exit`, `quit`, `EOFError`, and `KeyboardInterrupt` exit cleanly.
 
 ## Testing Strategy
 - **Framework:** `pytest` (added as dev dependency if approved).

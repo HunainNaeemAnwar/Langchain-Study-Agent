@@ -63,7 +63,8 @@ Pure in-memory dictionaries:
 ### 2.5 `main.py`
 - Calls `load_dotenv()` at startup and validates API key presence (`GEMINI_API_KEY` or `GOOGLE_API_KEY` when using `google_genai:*`).
 - `ask_stream(agent, text: str, thread_id: str = "student-1") -> str`: Streams `stream_mode="updates"`, prints `[Tool Call -> <node>]` and `Teacher: <content>`, and returns final response text.
-- `__main__` runs the `TC-01`..`TC-05` multi-turn flow and `TC-07` `StudyPlan` invocation.
+- `run_chat_loop(student_agent: Any, planner_agent: Any, thread_id: str = "student-1") -> None`: Interactive `input("You: ")` loop; ignores empty lines, routes `plan: <prompt>` to `planner_agent`, and exits cleanly on `exit`, `quit`, `EOFError`, or `KeyboardInterrupt`.
+- `main()` parses `--chat` and `--thread-id` via `argparse`; runs `run_chat_loop()` when `--chat` is passed, otherwise runs the V1 demo.
 
 ---
 
